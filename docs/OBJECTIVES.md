@@ -1,0 +1,2 @@
+# Objectives
+I will build an independent first-party document manager inspired by Paperless-ngx, Papermerge, Docspell and Mayan EDMS. Priorities: durable idempotent ingestion, original integrity, permission-safe search, isolated processing, transparent recovery, accessible native interfaces and open portability. Target 1M documents on sized infrastructure, p95 search below 250 ms and core idle memory below 256 MB excluding dependencies; targets only, benchmark required.
