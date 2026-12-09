@@ -151,6 +151,7 @@ impl Store {
         }
         let stage = tempfile::Builder::new()
             .prefix("ingest-")
+            .permissions(fs::Permissions::from_mode(0o700))
             .tempdir_in(self.root.join("staging"))?;
         write(&stage.path().join("original"), data)?;
         write(
@@ -208,8 +209,17 @@ impl Store {
 mod tests {
     use super::*;
     #[test]
-    fn persistence_and_dedup() {
+    fn rejects_nonprivate_root() {
         let t = tempfile::tempdir().unwrap();
+        fs::set_permissions(t.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        assert!(matches!(Store::open(t.path()), Err(Error::Invalid)));
+    }
+    #[test]
+    fn persistence_and_dedup() {
+        let t = tempfile::Builder::new()
+            .permissions(fs::Permissions::from_mode(0o700))
+            .tempdir()
+            .unwrap();
         let s = Store::open(t.path()).unwrap();
         let (d, new) = s.import("record.txt", b"synthetic record").unwrap();
         assert!(new);
@@ -219,7 +229,10 @@ mod tests {
     }
     #[test]
     fn corruption_detected() {
-        let t = tempfile::tempdir().unwrap();
+        let t = tempfile::Builder::new()
+            .permissions(fs::Permissions::from_mode(0o700))
+            .tempdir()
+            .unwrap();
         let s = Store::open(t.path()).unwrap();
         let (d, _) = s.import("record.txt", b"synthetic").unwrap();
         fs::write(s.object(&d.id).unwrap().join("original"), b"changed").unwrap();
@@ -228,7 +241,10 @@ mod tests {
     }
     #[test]
     fn bounds_and_names() {
-        let t = tempfile::tempdir().unwrap();
+        let t = tempfile::Builder::new()
+            .permissions(fs::Permissions::from_mode(0o700))
+            .tempdir()
+            .unwrap();
         let s = Store::open(t.path()).unwrap();
         for name in ["", "../file", "x\\y", "bad\nname"] {
             assert!(s.import(name, b"abc").is_err())
@@ -243,7 +259,10 @@ mod tests {
     }
     #[test]
     fn concurrent_dedup() {
-        let t = tempfile::tempdir().unwrap();
+        let t = tempfile::Builder::new()
+            .permissions(fs::Permissions::from_mode(0o700))
+            .tempdir()
+            .unwrap();
         let root = t.path().to_owned();
         let handles: Vec<_> = (0..8)
             .map(|_| {

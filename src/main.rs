@@ -139,7 +139,7 @@ mod tests {
     async fn api_auth_and_import() {
         let t = tempfile::tempdir().unwrap();
         let app = api(App {
-            store: Arc::new(Store::open(t.path()).unwrap()),
+            store: Arc::new(Store::open(t.path().join("library")).unwrap()),
             token: "test-token".into(),
         });
         let request = |method: &str, uri: &str, body: &'static str, authorized: bool| {
